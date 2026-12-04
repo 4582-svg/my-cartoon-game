@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>กำไรหรือเจ๊ง (Profit or Bust) - เกมคณิตศาสตร์การเงิน ม.ปลาย</title>
+    <style>
+        /* =====================================================================
+           [SECTION 1: CSS VARIABLES & THEME - JUNGLE & NATURE PALETTE]
+           โทนสีป่าไม้ธรรมชาติ: เขียวแก่ มืด ดำ น้ำเงิน น้ำตาล เหลืองแก่ เทา
+           ===================================================================== */
+        :root {
+            --bg-void: #070b0a;
+            --bg-jungle-dark: #0d1a16;
+            --bg-jungle-mid: #142b23;
+            --bg-panel: rgba(16, 30, 26, 0.92);
+            --bg-card: #182b26;
+            --bg-card-hover: #213a33;
+            --navy-deep: #0f1c2e;
+            --navy-accent: #1d3557;
+            --wood-dark: #2c1e16;
+            --wood-mid: #4a3325;
+            --wood-border: #6e4e3a;
+            --gold-aged: #d99b26;
+            --gold-bright: #f5b942;
+            --gold-glow: rgba(217, 155, 38, 0.35);
+            --emerald-glow: #2ecc71;
+            --danger-red: #e74c3c;
+            --text-main: #eef3f0;
+            --text-muted: #9eb0a8;
+            --slate-gray: #4b5c58;
+            --border-subtle: rgba(158, 176, 168, 0.22);
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --radius-sm: 10px;
+            --shadow-depth: 0 12px 30px rgba(0, 0, 0, 0.65);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, 'Sarabun', 'Kanit', sans-serif;
+            background: radial-gradient(circle at 50% 0%, #17332a 0%, var(--bg-jungle-dark) 45%, var(--bg-void) 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+            line-height: 1.5;
+        }
+
+        /* พื้นหลังลายใบไม้และบรรยากาศป่าลึกลับ (Pure CSS Decorative) */
+        .jungle-bg-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(29, 53, 87, 0.25) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(74, 51, 37, 0.25) 0%, transparent 45%),
+                repeating-linear-gradient(45deg, rgba(255,255,255,0.01) 0px, rgba(255,255,255,0.01) 2px, transparent 2px, transparent 12px);
+            z-index: 0;
+        }
+
+        /* =====================================================================
+           [SECTION 2: LAYOUT CONTAINERS & SCREEN MANAGEMENT]
+           ===================================================================== */
+        .app-container {
+            width: 100%;
+            max-width: 960px;
+            min-height: 100vh;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            z-index: 1;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            gap: 18px;
+            width: 100%;
+            animation: fadeSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =====================================================================
+           [SECTION 3: TOP BAR & CONTROLS]
+           ===================================================================== */
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(180deg, var(--wood-dark), #1c130e);
+            border: 2px solid var(--wood-border);
+            border-radius: var(--radius-md);
+            padding: 10px 16px;
+            box-shadow: var(--shadow-depth);
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            font-size: 1.7rem;
+            filter: drop-shadow(0 0 6px var(--gold-glow));
+        }
+
+        .brand-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--gold-bright);
+            letter-spacing: 0.5px;
+        }
+
+        .brand-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            background: var(--navy-deep);
+            border: 1px solid var(--slate-gray);
+            color: var(--text-main);
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn:hover {
+            background: var(--navy-accent);
+            border-color: var(--gold-aged);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* =====================================================================
+           [SECTION 4: BUTTONS & INTERACTIVE CARDS]
+           ===================================================================== */
+        .btn-primary {
+            background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold-aged) 100%);
+            color: #14110a;
+            border: none;
+            border-bottom: 4px solid #8f6110;
+            border-radius: var(--radius-md);
+            padding: 16px 28px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 6px 20px var(--gold-glow);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 56px;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, var(--navy-accent) 0%, var(--navy-deep) 100%);
+            color: var(--text-main);
+            border: 1px solid #3c5a80;
+            border-bottom: 4px solid #09111e;
+            border-radius: var(--radius-md);
+            padding: 14px 22px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 52px;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--gold-aged);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(2px);
+        }
+
+        .panel-box {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            box-shadow: var(--shadow-depth);
+            backdrop-filter: blur(8px);
+        }
+
+        /* =====================================================================
+           [SECTION 5: START SCREEN & BOARD MAP]
+           ===================================================================== */
+        .hero-card {
+            text-align: center;
+            background: linear-gradient(160deg, rgba(20, 43, 35, 0.95), rgba(15, 28, 46, 0.95));
+            border: 2px solid var(--gold-aged);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            background: var(--wood-dark);
+            border: 1px solid var(--gold-aged);
+            color: var(--gold-bright);
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .hero-title {
+            font-size: clamp(2.1rem, 5vw, 3.2rem);
+            font-weight: 900;
+            color: var(--gold-bright);
+            text-shadow: 0 4px 16px rgba(0, 0, 0, 0.8);
+            margin-bottom: 8px;
+        }
+
+        .hero-subtitle {
+            font-size: 1.05rem;
+            color: var(--text-muted);
+            max-width: 650px;
+            margin: 0 auto 20px auto;
+        }
+
+        .hero-stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .stat-pill {
+            background: rgba(7, 11, 10, 0.65);
+            border: 1px solid var(--slate-gray);
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+        }
+
+        .stat-pill strong {
+            color: var(--gold-bright);
+        }
+
+        /* Board Game Path Preview */
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .board-node {
+            background: var(--bg-card);
+            border: 2px solid var(--slate-gray);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            text-align: center;
+            position: relative;
+            transition: all 0.25s ease;
+        }
+
+        .board-node.unlocked {
+            border-color: var(--gold-aged);
+            background: linear-gradient(180deg, #1d352e, #12211d);
+            cursor: pointer;
+        }
+
+        .board-node.unlocked:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px var(--gold-glow);
+        }
+
+        .board-node.completed {
+            border-color: var(--emerald-glow);
+        }
+
+        .board-node.locked {
+            opacity: 0.55;
+            filter: grayscale(0.7);
+        }
+
+        .node-monster {
+            font-size: 2.3rem;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .node-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .node-topic {
+            font-size: 0.78rem;
+            color: var(--gold-bright);
+            margin-top: 4px;
+        }
+
+        /* =====================================================================
+           [SECTION 6: GAMEPLAY HUD, MONSTER & AR SCANNER VIEW]
+           ===================================================================== */
+        .hud-bar {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            background: var(--navy-deep);
+            border: 1px solid var(--slate-gray);
+            border-radius: var(--radius-md);
+            padding: 12px 16px;
+        }
+
+        .hud-stage-info {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--gold-bright);
+        }
+
+        .hud-progress-dots {
+            display: flex;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--slate-gray);
+            transition: all 0.3s ease;
+        }
+
+        .dot.active { background: var(--gold-bright); box-shadow: 0 0 8px var(--gold-bright); }
+        .dot.correct { background: var(--emerald-glow); }
+        .dot.wrong { background: var(--danger-red); }
+
+        .timer-box {
+            background: #070b0a;
+            border: 2px solid var(--gold-aged);
+            border-radius: var(--radius-sm);
+            padding: 6px 16px;
+            text-align: center;
+            min-width: 96px;
+        }
+
+        .timer-box.urgent {
+            border-color: var(--danger-red);
+            animation: pulseUrgent 0.8s infinite alternate;
+        }
+
+        @keyframes pulseUrgent {
+            from { box-shadow: 0 0 4px rgba(231, 76, 60, 0.3); }
+            to { box-shadow: 0 0 16px rgba(231, 76, 60, 0.85); }
+        }
+
+        .timer-val {
+            font-size: 1.35rem;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            color: var(--gold-bright);
+        }
+
+        .timer-box.urgent .timer-val {
+            color: var(--danger-red);
+        }
+
+        .hud-right {
+            text-align: right;
+            font-size: 0.9rem;
+        }
+
+        /* Battle & AR Scanner Stage */
+        .arena-card {
+            background: linear-gradient(180deg, #10241e 0%, #0b141a 100%);
+            border: 2px solid var(--wood-border);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* AR Scanner Overlay Mode */
+        .ar-reticle {
+            position: relative;
+            border: 1px dashed rgba(46, 204, 113, 0.45);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            background: radial-gradient(circle at center, rgba(46, 204, 113, 0.06) 0%, transparent 75%);
+            margin-bottom: 14px;
+        }
+
+        .ar-corner-tag {
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            font-size: 0.72rem;
+            font-family: monospace;
+            color: var(--emerald-glow);
+            background: rgba(7, 11, 10, 0.8);
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid rgba(46, 204, 113, 0.4);
+        }
+
+        .monster-stage {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .monster-avatar-wrap {
+            width: 96px;
+            height: 96px;
+            background: radial-gradient(circle, var(--wood-mid), var(--bg-void));
+            border: 3px solid var(--gold-aged);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.4rem;
+            flex-shrink: 0;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
+            transition: transform 0.3s ease;
+        }
+
+        .monster-avatar-wrap.hit {
+            animation: monsterShake 0.45s ease;
+            border-color: var(--emerald-glow);
+        }
+
+        .monster-avatar-wrap.attack {
+            animation: monsterLunge 0.45s ease;
+            border-color: var(--danger-red);
+        }
+
+        @keyframes monsterShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px) rotate(-6deg); }
+            50% { transform: translateX(10px) rotate(6deg); }
+            75% { transform: translateX(-6px); }
+        }
+
+        @keyframes monsterLunge {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.22); }
+        }
+
+        .monster-info {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .monster-name-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .monster-name {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--gold-bright);
+        }
+
+        .hp-bar-bg {
+            width: 100%;
+            height: 14px;
+            background: #070b0a;
+            border-radius: 999px;
+            border: 1px solid var(--slate-gray);
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .hp-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #c0392b, #e74c3c, #f39c12);
+            width: 100%;
+            transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .ar-data-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .ar-chip {
+            background: rgba(15, 28, 46, 0.9);
+            border: 1px solid #3c5a80;
+            color: #a8dadc;
+            font-size: 0.82rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .ar-chip.hidden-scan {
+            display: none;
+        }
+
+        /* Question & Answers */
+        .question-box {
+            background: rgba(7, 11, 10, 0.55);
+            border-left: 4px solid var(--gold-aged);
+            padding: 16px;
+            border-radius: 0 var(--radius-md) var(--radius-md) 0;
+            margin-bottom: 16px;
+        }
+
+        .question-topic-tag {
+            font-size: 0.8rem;
+            color: var(--gold-bright);
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .question-text {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        @media (max-width: 640px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .option-btn {
+            background: var(--bg-card);
+            border: 2px solid var(--slate-gray);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            color: var(--text-main);
+            font-size: 1.05rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 62px;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: var(--bg-card-hover);
+            border-color: var(--gold-aged);
+            transform: translateY(-2px);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .option-letter {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: var(--navy-deep);
+            border: 1px solid var(--slate-gray);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: var(--gold-bright);
+            flex-shrink: 0;
+        }
+
+        .option-btn.correct-ans {
+            background: rgba(46, 204, 113, 0.22);
+            border-color: var(--emerald-glow);
+            color: #ffffff;
+        }
+
+        .option-btn.correct-ans .option-letter {
+            background: var(--emerald-glow);
+            color: #070b0a;
+            border-color: var(--emerald-glow);
+        }
+
+        .option-btn.wrong-ans {
+            background: rgba(231, 76, 60, 0.22);
+            border-color: var(--danger-red);
+            color: #ffdad6;
+        }
+
+        .option-btn.wrong-ans .option-letter {
+            background: var(--danger-red);
+            color: #ffffff;
+            border-color: var(--danger-red);
+        }
+
+        /* Tools Row: Hint & AR Scan */
+        .tools-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        .hint-box {
+            display: none;
+            margin-top: 12px;
+            background: rgba(29, 53, 87, 0.55);
+            border: 1px solid #457b9d;
+            border-radius: var(--radius-sm);
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            color: #e0fbfc;
+        }
+
+        .hint-box.visible {
+            display: block;
+            animation: fadeSlideIn 0.3s ease;
+        }
+
+        /* Real-time Feedback Banner */
+        .feedback-drawer {
+            display: none;
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: var(--radius-md);
+            border: 2px solid;
+        }
+
+        .feedback-drawer.visible {
+            display: block;
+            animation: fadeSlideIn 0.3s ease;
+        }
+
+        .feedback-drawer.success {
+            background: rgba(20, 60, 42, 0.92);
+            border-color: var(--emerald-glow);
+        }
+
+        .feedback-drawer.error {
+            background: rgba(65, 22, 22, 0.92);
+            border-color: var(--danger-red);
+        }
+
+        .feedback-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .feedback-exp {
+            font-size: 0.95rem;
+            color: var(--text-main);
+            margin-bottom: 14px;
+            line-height: 1.55;
+        }
+
+        /* =====================================================================
+           [SECTION 7: SUMMARY / ANALYTICS DASHBOARD]
+           ===================================================================== */
+        .accuracy-ring {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            margin: 0 auto 16px auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 8px solid var(--gold-aged);
+            background: radial-gradient(circle, var(--bg-jungle-mid), var(--bg-void));
+            box-shadow: 0 0 25px var(--gold-glow);
+        }
+
+        .accuracy-ring.passed {
+            border-color: var(--emerald-glow);
+            box-shadow: 0 0 25px rgba(46, 204, 113, 0.35);
+        }
+
+        .accuracy-ring.failed {
+            border-color: var(--danger-red);
+            box-shadow: 0 0 25px rgba(231, 76, 60, 0.35);
+        }
+
+        .accuracy-number {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--text-main);
+        }
+
+        .accuracy-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+            margin: 16px 0;
+            text-align: left;
+        }
+
+        .analytic-card {
+            background: rgba(7, 11, 10, 0.6);
+            border: 1px solid var(--slate-gray);
+            border-radius: var(--radius-md);
+            padding: 14px;
+        }
+
+        .analytic-card h4 {
+            color: var(--gold-bright);
+            margin-bottom: 8px;
+            font-size: 0.98rem;
+        }
+
+        .topic-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.88rem;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+        }
+
+        .topic-row:last-child { border-bottom: none; }
+
+        .recommendation-box {
+            background: linear-gradient(135deg, rgba(29, 53, 87, 0.65), rgba(20, 43, 35, 0.75));
+            border: 1px solid var(--gold-aged);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            text-align: left;
+            margin-bottom: 18px;
+        }
+
+        /* Modal for How to Play */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-jungle-dark);
+            border: 2px solid var(--gold-aged);
+            border-radius: var(--radius-lg);
+            max-width: 580px;
+            width: 100%;
+            padding: 24px;
+            box-shadow: var(--shadow-depth);
+        }
+
+        .modal-content h3 {
+            color: var(--gold-bright);
+            margin-bottom: 12px;
+            font-size: 1.35rem;
+        }
+
+        .modal-list {
+            margin-left: 20px;
+            margin-bottom: 18px;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            padding: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="jungle-bg-overlay"></div>
+
+    <div class="app-container">
+        <!-- =================================================================
+             TOP HEADER BAR
+             ================================================================= -->
+        <header class="top-header">
+            <div class="brand-badge">
+                <span class="brand-icon">🌿💰</span>
+                <div>
+                    <div class="brand-title">กำไรหรือเจ๊ง (PROFIT OR BUST)</div>
+                    <div class="brand-sub">คณิตศาสตร์พื้นฐาน ม.4–ม.6 • ภารกิจพิชิตอสูรเจ้าหนี้</div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="btn-howto" type="button" title="วิธีเล่น">📖 วิธีเล่น</button>
+                <button class="icon-btn" id="btn-sound" type="button" title="เปิด/ปิดเสียง">🔊 เสียง: เปิด</button>
+            </div>
+        </header>
+
+        <!-- =================================================================
+             SCREEN 1: START SCREEN & BOARD GAME OVERVIEW
+             ================================================================= -->
+        <main id="screen-start" class="screen active">
+            <section class="panel-box hero-card">
+                <span class="hero-badge">⚔️ ภารกิจหลัก: โค่นล้มเจ้าหนี้แห่งป่าลึก (เกณฑ์ผ่าน 90%)</span>
+                <h1 class="hero-title">กำไรหรือเจ๊ง</h1>
+                <p class="hero-subtitle">
+                    ผจญภัยบนกระดานป่าอาถรรพ์ ใช้สแกนเนอร์ AR วิเคราะห์สัญญาเงินกู้ คำนวณกำไร-ขาดทุน ดอกเบี้ยคงต้น และดอกเบี้ยทบต้น เพื่อปลดแอกหนี้สินและปลดล็อกด่านทั้งหมด!
+                </p>
+
+                <div class="hero-stats-bar">
+                    <div class="stat-pill">🏆 สถิติความแม่นยำสูงสุด: <strong id="best-accuracy-display">0%</strong></div>
+                    <div class="stat-pill">🗺️ ด่านที่ปลดล็อก: <strong id="unlocked-count-display">1 / 5</strong></div>
+                    <div class="stat-pill">🎯 เป้าหมายชัยชนะ: <strong>≥ 90%</strong></div>
+                </div>
+
+                <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                    <button class="btn-primary" id="btn-start-campaign" type="button">
+                        🚀 เริ่มผจญภัยพิชิตเจ้าหนี้
+                    </button>
+                    <button class="btn-secondary" id="btn-reset-progress" type="button">
+                        🔄 รีเซ็ตความคืบหน้า
+                    </button>
+                </div>
+            </section>
+
+            <!-- Board Game Stage Selector -->
+            <section class="panel-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                    <h2 style="font-size: 1.1rem; color: var(--gold-bright);">🎲 กระดานผจญภัย 5 ด่าน (เลือกด่านที่ปลดล็อกแล้วเพื่อท้าทาย)</h2>
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">* สะสมความถูกต้องรวม 90% ขึ้นไปเพื่อชนะภารกิจ</span>
+                </div>
+                <div class="board-grid" id="board-grid-container">
+                    <!-- เติมข้อมูลด่านอัตโนมัติด้วย JavaScript -->
+                </div>
+            </section>
+        </main>
+
+        <!-- =================================================================
+             SCREEN 2: GAMEPLAY SCREEN (SIMULATION + AR HUD + BATTLE)
+             ================================================================= -->
+        <main id="screen-game" class="screen">
+            <!-- HUD Status -->
+            <div class="hud-bar">
+                <div>
+                    <div class="hud-stage-info" id="hud-stage-label">ด่านที่ 1/5: ป่าดอกเบี้ยพื้นฐาน</div>
+                    <div class="hud-progress-dots" id="hud-dots"></div>
+                </div>
+
+                <div class="timer-box" id="timer-box">
+                    <div style="font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase;">เวลาคงเหลือ</div>
+                    <div class="timer-val" id="timer-display">45s</div>
+                </div>
+
+                <div class="hud-right">
+                    <div style="color: var(--text-muted); font-size: 0.8rem;">ความแม่นยำสะสม</div>
+                    <div style="font-size: 1.15rem; font-weight: 800; color: var(--emerald-glow);" id="hud-accuracy">100%</div>
+                </div>
+            </div>
+
+            <!-- Monster & AR Scanner Arena -->
+            <section class="arena-card">
+                <div class="ar-reticle">
+                    <span class="ar-corner-tag" id="ar-status-tag">📡 AR SCANNER: READY</span>
+                    <div class="monster-stage">
+                        <div class="monster-avatar-wrap" id="monster-avatar">👹</div>
+                        <div class="monster-info">
+                            <div class="monster-name-row">
+                                <span class="monster-name" id="monster-name">เจ้าหนี้ก๊อบลินหน้าเลือด</span>
+                                <span style="font-size: 0.82rem; color: var(--danger-red); font-weight: 700;" id="monster-hp-text">HP 100%</span>
+                            </div>
+                            <div class="hp-bar-bg">
+                                <div class="hp-bar-fill" id="monster-hp-fill" style="width: 100%;"></div>
+                            </div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted);" id="monster-taunt">
+                                "ฮ่าๆ! ถ้าคำนวณดอกเบี้ยผิดแม้แต่บาทเดียว ทรัพย์สินของเจ้าจะเป็นของข้า!"
+                            </div>
+                            <!-- AR Extracted Financial Parameters -->
+                            <div class="ar-data-chips" id="ar-chips-container"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Question Display -->
+                <div class="question-box">
+                    <span class="question-topic-tag" id="question-topic">หัวข้อ: กำไรและขาดทุน</span>
+                    <div class="question-text" id="question-text">กำลังโหลดโจทย์...</div>
+                </div>
+
+                <!-- Answer Choices -->
+                <div class="options-grid" id="options-container"></div>
+
+                <!-- Hint & AR Scan Controls -->
+                <div class="tools-row">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="icon-btn" id="btn-ar-scan" type="button">🔍 สแกน AR แยกตัวแปร</button>
+                        <button class="icon-btn" id="btn-hint" type="button">💡 ขอดูคัมภีร์สูตรลับ (ตัวช่วย)</button>
+                    </div>
+                    <button class="icon-btn" id="btn-quit-stage" type="button" style="border-color: var(--danger-red); color: #ffaba3;">
+                        🚪 ออกจากด่าน
+                    </button>
+                </div>
+
+                <!-- Hint Drawer -->
+                <div class="hint-box" id="hint-box"></div>
+
+                <!-- Real-Time Feedback Drawer -->
+                <div class="feedback-drawer" id="feedback-drawer">
+                    <div class="feedback-title" id="feedback-title"></div>
+                    <div class="feedback-exp" id="feedback-exp"></div>
+                    <button class="btn-primary" id="btn-next-question" type="button" style="width: 100%;">
+                        ดำเนินการต่อ ➔
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- =================================================================
+             SCREEN 3: VICTORY / GAME OVER & LEARNING ANALYTICS
+             ================================================================= -->
+        <main id="screen-result" class="screen">
+            <section class="panel-box" style="text-align: center;">
+                <div id="result-badge" class="hero-badge">ผลการประเมินภารกิจ</div>
+                <h2 id="result-title" class="hero-title" style="font-size: 2.2rem;">สรุปผลการต่อสู้</h2>
+                <p id="result-subtitle" style="color: var(--text-muted); margin-bottom: 16px;"></p>
+
+                <!-- Accuracy Ring -->
+                <div class="accuracy-ring" id="result-ring">
+                    <span class="accuracy-number" id="result-accuracy-val">0%</span>
+                    <span class="accuracy-label">อัตราความถูกต้อง</span>
+                </div>
+
+                <div style="font-size: 1.5rem; margin-bottom: 12px;" id="result-stars">⭐⭐⭐</div>
+
+                <!-- Analytics Breakdown -->
+                <div class="analytics-grid">
+                    <div class="analytic-card">
+                        <h4>📊 สถิติการทำแบบทดสอบ</h4>
+                        <div class="topic-row"><span>จำนวนข้อที่ตอบถูก:</span> <strong id="stat-correct-total" style="color: var(--emerald-glow);">0 / 10</strong></div>
+                        <div class="topic-row"><span>เกณฑ์ผ่านภารกิจ:</span> <strong>90% (อย่างน้อย 9/10 ข้อ)</strong></div>
+                        <div class="topic-row"><span>สถานะเจ้าหนี้:</span> <strong id="stat-boss-status">-</strong></div>
+                    </div>
+
+                    <div class="analytic-card">
+                        <h4>🧠 วิเคราะห์ความแม่นยำรายหัวข้อ</h4>
+                        <div id="topic-breakdown-list"></div>
+                    </div>
+                </div>
+
+                <!-- Personalized Recommendation -->
+                <div class="recommendation-box">
+                    <h4 style="color: var(--gold-bright); margin-bottom: 6px;">🎓 ข้อเสนอแนะการเรียนรู้รายบุคคล (Personalized Feedback)</h4>
+                    <p id="personalized-feedback-text" style="font-size: 0.95rem; line-height: 1.6;"></p>
+                </div>
+
+                <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                    <button class="btn-primary" id="btn-play-again" type="button">🔁 เล่นอีกครั้ง (ท้าทายใหม่)</button>
+                    <button class="btn-secondary" id="btn-back-home" type="button">🗺️ กลับสู่กระดานหลัก</button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer-note">
+            สื่อการเรียนรู้เชิงรุก (Active Learning & GBL) • วิชาคณิตศาสตร์พื้นฐาน ระดับชั้นมัธยมศึกษาตอนปลาย (ม.4–ม.6) • ทำงานแบบ Offline 100%
+        </footer>
+    </div>
+
+    <!-- =====================================================================
+         MODAL: วิธีเล่น (HOW TO PLAY)
+         ===================================================================== -->
+    <div class="modal-backdrop" id="modal-howto">
+        <div class="modal-content">
+            <h3>📖 คู่มือการเอาตัวรอด: กำไรหรือเจ๊ง</h3>
+            <ul class="modal-list">
+                <li><strong>เป้าหมายหลัก:</strong> เดินทางผ่านกระดานป่า 5 ด่าน (ด่านละ 2 ข้อ รวม 10 ข้อ) เพื่อโจมตีและโค่นล้มเหล่าอสูรเจ้าหนี้</li>
+                <li><strong>เงื่อนไขชัยชนะ:</strong> ต้องทำอัตราความถูกต้อง (Accuracy Rate) รวมให้ได้อย่างน้อย <strong>90%</strong> (ถูก 9 จาก 10 ข้อขึ้นไป) จึงจะปราบเจ้าหนี้สำเร็จ</li>
+                <li><strong>ระบบ AR Scanner:</strong> กดปุ่ม <em>"🔍 สแกน AR แยกตัวแปร"</em> เพื่อถอดรหัสตัวแปรสำคัญจากโจทย์ เช่น เงินต้น ($P$), อัตราดอกเบี้ย ($r$), และเวลา ($t$)</li>
+                <li><strong>คัมภีร์สูตรลับ (Hints):</strong> หากติดขัด สามารถกดปุ่มตัวช่วยเพื่อเปิดดูสูตรคณิตศาสตร์และแนวคิดได้ตลอดเวลา</li>
+                <li><strong>ระบบเวลา:</strong> แต่ละข้อมีเวลาจำกัด ยิ่งด่านสูงเวลาจะยิ่งท้าทายขึ้น หากหมดเวลาจะถือว่าพลาดท่าให้เจ้าหนี้ทันที!</li>
+            </ul>
+            <button class="btn-primary" id="btn-close-howto" type="button" style="width: 100%;">เข้าใจแล้ว ลุยเลย!</button>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           [PART A: CURRICULUM CONTENT & STAGE CONFIGURATION]
+           ส่วนข้อมูลโจทย์คณิตศาสตร์ ม.4-ม.6 (ครูผู้สอนสามารถแก้ไข/เพิ่มโจทย์ได้ที่นี่)
+           โครงสร้าง: 5 ด่าน ด่านละ 2 ข้อ รวม 10 ข้อ (คิดเป็นข้อละ 10% -> 90% = ถูก 9 ข้อ)
+           ===================================================================== */
+        const GAME_STAGES = [
+            {
+                id: 1,
+                title: "ด่านที่ 1: ป่าทึบแห่งทุนและกำไร",
+                topicCategory: "ร้อยละ กำไร และขาดทุน",
+                monsterName: "ก๊อบลินนายหน้า",
+                monsterIcon: "👺",
+                taunt: "ฮ่าๆ! ซื้อมาขายไปแค่นี้ เจ้าจะรู้ได้ยังไงว่ากำไรหรือขาดทุนกี่เปอร์เซ็นต์!",
+                timeLimit: 45,
+                questions: [
+                    {
+                        topic: "การคำนวณกำไรและราคาขาย",
+                        text: "นักสำรวจซื้อสมุนไพรหายากมาในราคาทุน 2,400 บาท หากต้องการขายให้ได้กำไร 25% จะต้องตั้งราคาขายเท่าใด?",
+                        arData: ["ทุน (Cost) = 2,400 บาท", "เป้าหมายกำไร = +25%", "สูตร: ราคาขาย = ทุน × (1 + 0.25)"],
+                        hint: "กำไร 25% หมายถึง คิดเพิ่มจากราคาทุนอีก (25/100) × 2,400 บาท แล้วนำมาบวกกับทุนเดิม",
+                        options: ["2,800 บาท", "3,000 บาท", "3,200 บาท", "2,650 บาท"],
+                        correctIndex: 1,
+                        explanation: "กำไร 25% ของ 2,400 บาท = 0.25 × 2,400 = 600 บาท ดังนั้นต้องตั้งราคาขาย 2,400 + 600 = 3,000 บาท"
+                    },
+                    {
+                        topic: "การหาเปอร์เซ็นต์ขาดทุน",
+                        text: "พ่อค้าซื้อเครื่องรางมา 4,000 บาท แต่เกิดรอยตำหนิจึงจำใจขายไปในราคา 3,400 บาท พ่อค้าขาดทุนกี่เปอร์เซ็นต์?",
+                        arData: ["ทุน (Cost) = 4,000 บาท", "ราคาขาย (Sell) = 3,400 บาท", "ส่วนต่างขาดทุน = 600 บาท"],
+                        hint: "นำจำนวนเงินที่ขาดทุน หารด้วย 'ราคาทุน' เสมอ แล้วคูณด้วย 100 เพื่อแปลงเป็นเปอร์เซ็นต์",
+                        options: ["12%", "15%", "18%", "20%"],
+                        correctIndex: 1,
+                        explanation: "ขาดทุน = 4,000 - 3,400 = 600 บาท คิดเป็นร้อยละ (600 ÷ 4,000) × 100 = 15%"
+                    }
+                ]
+            },
+            {
+                id: 2,
+                title: "ด่านที่ 2: บึงดอกเบี้ยคงต้น",
+                topicCategory: "ดอกเบี้ยคงต้น (Simple Interest)",
+                monsterName: "โทรลล์สมุดบัญชี",
+                monsterIcon: "🧌",
+                taunt: "สัญญาเงินกู้ของข้าคิดดอกเบี้ยคงต้น! จ่ายเงินรวมไม่ครบ ข้าไม่ปล่อยเจ้าผ่านบึงนี้แน่!",
+                timeLimit: 50,
+                questions: [
+                    {
+                        topic: "ดอกเบี้ยคงต้น (I = P·r·t)",
+                        text: "กู้เงินจากกองทุนหมู่บ้าน 10,000 บาท อัตราดอกเบี้ยคงต้น 6% ต่อปี เป็นเวลา 3 ปี เมื่อครบกำหนดจะต้องจ่าย 'ดอกเบี้ย' ทั้งหมดกี่บาท?",
+                        arData: ["เงินต้น (P) = 10,000 บาท", "อัตราดอกเบี้ย (r) = 6% = 0.06", "ระยะเวลา (t) = 3 ปี"],
+                        hint: "ใช้สูตรดอกเบี้ยคงต้น I = P × r × t โดยเปลี่ยน 6% เป็นทศนิยม 0.06 ก่อนคูณ",
+                        options: ["600 บาท", "1,200 บาท", "1,800 บาท", "2,400 บาท"],
+                        correctIndex: 2,
+                        explanation: "จากสูตร I = P·r·t จะได้ I = 10,000 × 0.06 × 3 = 1,800 บาท"
+                    },
+                    {
+                        topic: "เงินรวมของดอกเบี้ยคงต้น (A = P + I)",
+                        text: "ฝากเงินสหกรณ์ 20,000 บาท ได้รับดอกเบี้ยคงต้น 4.5% ต่อปี เมื่อฝากครบ 2 ปี จะมีเงินรวมทั้งหมดกี่บาท?",
+                        arData: ["เงินต้น (P) = 20,000 บาท", "อัตราดอกเบี้ย (r) = 4.5% = 0.045", "ระยะเวลา (t) = 2 ปี"],
+                        hint: "หาดอกเบี้ย 2 ปีก่อน (I = 20,000 × 0.045 × 2) แล้วนำกลับไปบวกกับเงินต้น 20,000 บาท",
+                        options: ["20,900 บาท", "21,800 บาท", "22,000 บาท", "21,450 บาท"],
+                        correctIndex: 1,
+                        explanation: "ดอกเบี้ย 2 ปี = 20,000 × 0.045 × 2 = 1,800 บาท รวมกับเงินต้นจะได้ 20,000 + 1,800 = 21,800 บาท"
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title: "ด่านที่ 3: วิหารทบต้นรายปี",
+                topicCategory: "ดอกเบี้ยทบต้นรายปี",
+                monsterName: "สฟิงซ์ทวีคูณ",
+                monsterIcon: "🦁",
+                taunt: "ดอกเบี้ยของข้าทบต้นทุกปี! ระวังพลังของเลขยกกำลังให้ดี เจ้ามนุษย์!",
+                timeLimit: 55,
+                questions: [
+                    {
+                        topic: "ดอกเบี้ยทบต้น A = P(1 + r)ⁿ",
+                        text: "กู้เงินเจ้าหนี้ 10,000 บาท คิดดอกเบี้ยทบต้นปีละ 10% เป็นเวลา 2 ปี เมื่อครบ 2 ปี จะต้องชำระเงินรวมทั้งหมดกี่บาท?",
+                        arData: ["เงินต้น (P) = 10,000 บาท", "อัตรา (r) = 10% = 0.1", "จำนวนปี (n) = 2 ปี"],
+                        hint: "ใช้สูตร A = P(1 + r)ⁿ โดยคำนวณ (1 + 0.1)² = 1.1² = 1.21 แล้วคูณด้วย 10,000",
+                        options: ["12,000 บาท", "12,100 บาท", "11,100 บาท", "12,200 บาท"],
+                        correctIndex: 1,
+                        explanation: "จาก A = 10,000(1 + 0.1)² = 10,000 × (1.1)² = 10,000 × 1.21 = 12,100 บาท (มากกว่าดอกเบี้ยคงต้น 100 บาท)"
+                    },
+                    {
+                        topic: "ดอกเบี้ยทบต้น 3 ปี",
+                        text: "ลงทุนในกองทุนป่าไม้ 5,000 บาท ได้ผลตอบแทนทบต้นปีละ 20% เป็นเวลา 3 ปี จะได้เงินรวมทั้งหมดกี่บาท?",
+                        arData: ["เงินต้น (P) = 5,000 บาท", "อัตรา (r) = 20% = 0.2", "จำนวนปี (n) = 3 ปี"],
+                        hint: "คำนวณ (1.2)³ = 1.2 × 1.2 × 1.2 = 1.728 แล้วนำไปคูณกับเงินต้น 5,000",
+                        options: ["8,000 บาท", "8,640 บาท", "8,200 บาท", "9,000 บาท"],
+                        correctIndex: 1,
+                        explanation: "A = 5,000 × (1 + 0.2)³ = 5,000 × 1.728 = 8,640 บาท"
+                    }
+                ]
+            },
+            {
+                id: 4,
+                title: "ด่านที่ 4: หุบเขาทบต้นหลายงวด",
+                topicCategory: "ดอกเบี้ยทบต้นหลายงวดต่อปี",
+                monsterName: "ไฮดราสามหัวดอกเบี้ย",
+                monsterIcon: "🐉",
+                taunt: "ข้าคิดดอกเบี้ยทบต้นทุก 6 เดือน และทุกไตรมาส! อย่าลืมหารอัตราดอกเบี้ยต่อปีนะ!",
+                timeLimit: 60,
+                questions: [
+                    {
+                        topic: "ดอกเบี้ยทบต้นทุก 6 เดือน (k = 2)",
+                        text: "ฝากเงิน 10,000 บาท อัตราดอกเบี้ย 8% ต่อปี โดยคิดดอกเบี้ยทบต้นทุก 6 เดือน เป็นเวลา 1 ปี จะมีเงินรวมกี่บาท?",
+                        arData: ["P = 10,000 บาท", "r = 8% ต่อปี, k = 2 งวด/ปี", "ดอกเบี้ยต่องวด = 4%, n·k = 2 งวด"],
+                        hint: "ทบต้นทุก 6 เดือน คือปีละ 2 ครั้ง อัตราดอกเบี้ยต่องวดจึงเหลือ 8% ÷ 2 = 4% (0.04) จำนวน 2 งวด: A = 10,000(1.04)²",
+                        options: ["10,800 บาท", "10,816 บาท", "11,664 บาท", "10,400 บาท"],
+                        correctIndex: 1,
+                        explanation: "อัตราดอกเบี้ยต่องวด = 8%/2 = 4% จำนวน 2 งวด จะได้ A = 10,000 × (1.04)² = 10,000 × 1.0816 = 10,816 บาท"
+                    },
+                    {
+                        topic: "เปรียบเทียบคงต้น vs ทบต้น",
+                        text: "เงินต้น 10,000 บาท อัตราดอกเบี้ย 10% ต่อปี ระยะเวลา 2 ปี ข้อใดกล่าวถูกต้องเกี่ยวกับผลต่างของเงินรวม?",
+                        arData: ["P = 10,000, r = 10%, t = 2 ปี", "คงต้น: 10,000 + 2,000", "ทบต้น: 10,000 × (1.1)²"],
+                        hint: "คำนวณเงินรวมแบบคงต้น และเงินรวมแบบทบต้นรายปี แล้วนำมาลบกันเพื่อหาผลต่าง",
+                        options: [
+                            "ทบต้นมากกว่าคงต้น 100 บาท",
+                            "คงต้นมากกว่าทบต้น 100 บาท",
+                            "ทบต้นมากกว่าคงต้น 200 บาท",
+                            "ทั้งสองแบบได้เงินรวมเท่ากัน"
+                        ],
+                        correctIndex: 0,
+                        explanation: "ดอกเบี้ยคงต้นได้เงินรวม 12,000 บาท ส่วนดอกเบี้ยทบต้นได้ 12,100 บาท ดังนั้นทบต้นมากกว่าคงต้น 100 บาท"
+                    }
+                ]
+            },
+            {
+                id: 5,
+                title: "ด่านที่ 5: ปราสาทจอมราชันเจ้าหนี้",
+                topicCategory: "โจทย์ประยุกต์และการตัดสินใจทางการเงิน",
+                monsterName: "จอมมารเจ้าหนี้แห่งพงไพร",
+                monsterIcon: "👿",
+                taunt: "เจ้ามาถึงด่านสุดท้ายแล้ว! มาดูกันว่าเจ้าจะคำนวณกำไรสุทธิหลังหักหนี้ทบต้นได้หรือไม่!",
+                timeLimit: 60,
+                questions: [
+                    {
+                        topic: "การตัดสินใจลงทุนกับเงินกู้",
+                        text: "กู้เงิน 20,000 บาท ดอกเบี้ยคงต้น 5% ต่อปี นาน 2 ปี เพื่อนำมาซื้อสินค้าไปขายได้เงินทั้งหมด 24,500 บาท เมื่อหักเงินต้นและดอกเบี้ยคืนเจ้าหนี้แล้ว จะเหลือ 'กำไรสุทธิ' กี่บาท?",
+                        arData: ["ทุนกู้ (P) = 20,000 บาท", "ดอกเบี้ย 2 ปี = 20,000 × 0.05 × 2", "รายรับจากการขาย = 24,500 บาท"],
+                        hint: "1) หาเงินต้นรวมดอกเบี้ยที่ต้องคืนเจ้าหนี้ทั้งหมด 2) นำรายรับ 24,500 ลบด้วยยอดหนี้รวม",
+                        options: ["2,000 บาท", "2,500 บาท", "3,500 บาท", "4,500 บาท"],
+                        correctIndex: 1,
+                        explanation: "ดอกเบี้ย 2 ปี = 2,000 บาท รวมต้องคืนเจ้าหนี้ 22,000 บาท เมื่อขายได้ 24,500 บาท จึงเหลือกำไรสุทธิ 24,500 - 22,000 = 2,500 บาท"
+                    },
+                    {
+                        topic: "ปิดบัญชีหนี้ทบต้นและหาส่วนต่างกำไร",
+                        text: "กู้เงิน 10,000 บาท ดอกเบี้ยทบต้น 10% ต่อปี นาน 2 ปี แล้วนำเงินไปลงทุนได้ผลตอบแทนรวม 14,000 บาท หลังชำระหนี้ทบต้นทั้งหมด จะกำไรหรือขาดทุนกี่บาท?",
+                        arData: ["ยอดหนี้ทบต้น = 10,000 × (1.1)²", "ผลตอบแทนที่ได้รับ = 14,000 บาท", "กำไร/ขาดทุน = รายรับ - หนี้ทบต้น"],
+                        hint: "ยอดหนี้ทบต้น 2 ปี คือ 10,000 × 1.21 = 12,100 บาท นำไปเปรียบเทียบกับรายรับ 14,000 บาท",
+                        options: [
+                            "กำไร 1,900 บาท",
+                            "กำไร 2,000 บาท",
+                            "ขาดทุน 1,900 บาท",
+                            "กำไร 2,100 บาท"
+                        ],
+                        correctIndex: 0,
+                        explanation: "ยอดหนี้ทบต้น 2 ปี = 12,100 บาท นำรายรับ 14,000 - 12,100 = เหลือกำไรสุทธิ 1,900 บาท ปิดบัญชีสำเร็จ!"
+                    }
+                ]
+            }
+        ];
+
+        /* =====================================================================
+           [PART B: WEB AUDIO API SOUND SYNTHESIZER (100% OFFLINE)]
+           ระบบสร้างเสียงประกอบและเอฟเฟกต์โดยไม่ต้องใช้ไฟล์เสียงภายนอก
+           ===================================================================== */
+        class SoundEngine {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTone(freq, type, duration, delay = 0, gainVal = 0.15) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+
+                gain.gain.setValueAtTime(gainVal, this.ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(this.ctx.currentTime + delay);
+                osc.stop(this.ctx.currentTime + delay + duration);
+            }
+
+            playClick() {
+                this.playTone(520, 'sine', 0.08, 0, 0.1);
+            }
+
+            playScan() {
+                this.playTone(880, 'triangle', 0.1, 0, 0.1);
+                this.playTone(1320, 'sine', 0.18, 0.09, 0.1);
+            }
+
+            playCorrect() {
+                this.playTone(523.25, 'triangle', 0.14, 0, 0.18);    // C5
+                this.playTone(659.25, 'triangle', 0.14, 0.1, 0.18);  // E5
+                this.playTone(783.99, 'triangle', 0.25, 0.2, 0.2);   // G5
+            }
+
+            playWrong() {
+                this.playTone(220, 'sawtooth', 0.22, 0, 0.16);
+                this.playTone(165, 'sawtooth', 0.32, 0.16, 0.16);
+            }
+
+            playVictory() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, idx) => {
+                    this.playTone(n, 'triangle', 0.25, idx * 0.12, 0.2);
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /* =====================================================================
+           [PART C: GAME STATE & LOCALSTORAGE PERSISTENCE]
+           ===================================================================== */
+        const STORAGE_KEY = 'profit_or_bust_m4_m6_v1';
+
+        let savedProgress = {
+            unlockedStage: 1,
+            completedStages: [],
+            bestAccuracy: 0
+        };
+
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    savedProgress = { ...savedProgress, ...JSON.parse(raw) };
+                }
+            } catch (e) {
+                console.warn('LocalStorage unavailable:', e);
+            }
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProgress));
+            } catch (e) {
+                console.warn('Could not save to LocalStorage:', e);
+            }
+        }
+
+        // สถานะการเล่นในรอบปัจจุบัน
+        let session = {
+            mode: 'campaign', // 'campaign' (เล่นต่อเนื่อง 5 ด่าน) หรือ 'single' (เล่นเฉพาะด่านที่เลือก)
+            stageIndex: 0,
+            questionIndex: 0,
+            totalAnswered: 0,
+            totalCorrect: 0,
+            resultsLog: [], // เก็บประวัติรายข้อเพื่อใช้วิเคราะห์รายบุคคล
+            timerId: null,
+            timeRemaining: 45,
+            isAnswered: false
+        };
+
+        /* =====================================================================
+           [PART D: DOM REFERENCES & UI NAVIGATION]
+           ===================================================================== */
+        const screens = {
+            start: document.getElementById('screen-start'),
+            game: document.getElementById('screen-game'),
+            result: document.getElementById('screen-result')
+        };
+
+        function showScreen(name) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[name].classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderStartScreen() {
+            document.getElementById('best-accuracy-display').textContent = `${savedProgress.bestAccuracy}%`;
+            document.getElementById('unlocked-count-display').textContent = `${savedProgress.unlockedStage} / ${GAME_STAGES.length}`;
+
+            const grid = document.getElementById('board-grid-container');
+            grid.innerHTML = '';
+
+            GAME_STAGES.forEach((stage, idx) => {
+                const isUnlocked = stage.id <= savedProgress.unlockedStage;
+                const isCompleted = savedProgress.completedStages.includes(stage.id);
+
+                const node = document.createElement('div');
+                node.className = `board-node ${isUnlocked ? 'unlocked' : 'locked'} ${isCompleted ? 'completed' : ''}`;
+                node.innerHTML = `
+                    <span class="node-monster">${isUnlocked ? stage.monsterIcon : '🔒'}</span>
+                    <div class="node-title">ด่าน ${stage.id}: ${stage.monsterName}</div>
+                    <div class="node-topic">${stage.topicCategory}</div>
+                    <div style="font-size: 0.75rem; margin-top: 6px; color: ${isCompleted ? '#2ecc71' : '#9eb0a8'};">
+                        ${isCompleted ? '✅ ปราบสำเร็จแล้ว' : (isUnlocked ? '⚔️ คลิกเพื่อเข้าด่าน' : '🔒 ล็อกอยู่')}
+                    </div>
+                `;
+
+                if (isUnlocked) {
+                    node.addEventListener('click', () => {
+                        sound.playClick();
+                        startGameSession('campaign', idx);
+                    });
+                }
+                grid.appendChild(node);
+            });
+        }
+
+        /* =====================================================================
+           [PART E: CORE GAMEPLAY ENGINE]
+           ===================================================================== */
+        function startGameSession(mode = 'campaign', startStageIdx = 0) {
+            clearInterval(session.timerId);
+            session = {
+                mode,
+                stageIndex: startStageIdx,
+                questionIndex: 0,
+                totalAnswered: 0,
+                totalCorrect: 0,
+                resultsLog: [],
+                timerId: null,
+                timeRemaining: 45,
+                isAnswered: false
+            };
+            showScreen('game');
+            loadCurrentQuestion();
+        }
+
+        function loadCurrentQuestion() {
+            clearInterval(session.timerId);
+            session.isAnswered = false;
+
+            const stage = GAME_STAGES[session.stageIndex];
+            const q = stage.questions[session.questionIndex];
+
+            // อัปเดต HUD
+            document.getElementById('hud-stage-label').textContent = `${stage.title} (ข้อ ${session.questionIndex + 1}/${stage.questions.length})`;
+            const currentAcc = session.totalAnswered === 0 ? 100 : Math.round((session.totalCorrect / session.totalAnswered) * 100);
+            document.getElementById('hud-accuracy').textContent = `${currentAcc}%`;
+
+            // สร้างจุดความคืบหน้า 10 ข้อ (5 ด่าน × 2 ข้อ)
+            const dotsContainer = document.getElementById('hud-dots');
+            dotsContainer.innerHTML = '';
+            const totalQuestionsInRun = (GAME_STAGES.length - 0) * 2;
+            const globalQIdx = session.stageIndex * 2 + session.questionIndex;
+
+            for (let i = 0; i < totalQuestionsInRun; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'dot';
+                const logItem = session.resultsLog.find(item => item.globalIndex === i);
+                if (logItem) {
+                    dot.classList.add(logItem.isCorrect ? 'correct' : 'wrong');
+                } else if (i === globalQIdx) {
+                    dot.classList.add('active');
+                }
+                dotsContainer.appendChild(dot);
+            }
+
+            // อัปเดตข้อมูล Monster & HP
+            const monsterAvatar = document.getElementById('monster-avatar');
+            monsterAvatar.textContent = stage.monsterIcon;
+            monsterAvatar.classList.remove('hit', 'attack');
+
+            document.getElementById('monster-name').textContent = stage.monsterName;
+            const hpPercent = session.questionIndex === 0 ? 100 : 50;
+            document.getElementById('monster-hp-text').textContent = `HP ${hpPercent}%`;
+            document.getElementById('monster-hp-fill').style.width = `${hpPercent}%`;
+            document.getElementById('monster-taunt').textContent = `"${stage.taunt}"`;
+
+            // เตรียมข้อมูล AR Scanner Chips (ซ่อนไว้จนกว่าผู้เล่นจะกดสแกน AR หรือตอบเสร็จ)
+            document.getElementById('ar-status-tag').textContent = '📡 AR SCANNER: STANDBY';
+            const arContainer = document.getElementById('ar-chips-container');
+            arContainer.innerHTML = '';
+            q.arData.forEach(chipText => {
+                const chip = document.createElement('span');
+                chip.className = 'ar-chip hidden-scan';
+                chip.textContent = `🔹 ${chipText}`;
+                arContainer.appendChild(chip);
+            });
+
+            // แสดงคำถามและตัวเลือก
+            document.getElementById('question-topic').textContent = `หัวข้อ: ${q.topic}`;
+            document.getElementById('question-text').textContent = q.text;
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            const letters = ['ก', 'ข', 'ค', 'ง'];
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'option-btn';
+                btn.innerHTML = `
+                    <span class="option-letter">${letters[idx]}</span>
+                    <span>${optText}</span>
+                `;
+                btn.addEventListener('click', () => handleAnswerSelection(idx));
+                optionsContainer.appendChild(btn);
+            });
+
+            // รีเซ็ต Hint และ Feedback Drawer
+            const hintBox = document.getElementById('hint-box');
+            hintBox.classList.remove('visible');
+            hintBox.innerHTML = `<strong>📜 คัมภีร์สูตรลับ:</strong> ${q.hint}`;
+
+            const feedbackDrawer = document.getElementById('feedback-drawer');
+            feedbackDrawer.classList.remove('visible', 'success', 'error');
+
+            // เริ่มตัวนับเวลาถอยหลัง
+            startTimer(stage.timeLimit);
+        }
+
+        function startTimer(seconds) {
+            session.timeRemaining = seconds;
+            const timerBox = document.getElementById('timer-box');
+            const timerDisplay = document.getElementById('timer-display');
+            timerBox.classList.remove('urgent');
+            timerDisplay.textContent = `${session.timeRemaining}s`;
+
+            session.timerId = setInterval(() => {
+                session.timeRemaining--;
+                timerDisplay.textContent = `${session.timeRemaining}s`;
+
+                if (session.timeRemaining <= 10) {
+                    timerBox.classList.add('urgent');
+                }
+
+                if (session.timeRemaining <= 0) {
+                    clearInterval(session.timerId);
+                    handleAnswerSelection(-1); // -1 หมายถึงหมดเวลา
+                }
+            }, 1000);
+        }
+
+        function handleAnswerSelection(selectedIndex) {
+            if (session.isAnswered) return;
+            session.isAnswered = true;
+            clearInterval(session.timerId);
+
+            const stage = GAME_STAGES[session.stageIndex];
+            const q = stage.questions[session.questionIndex];
+            const isCorrect = selectedIndex === q.correctIndex;
+
+            session.totalAnswered++;
+            if (isCorrect) session.totalCorrect++;
+
+            // บันทึกประวัติเพื่อการประเมินรายบุคคล
+            const globalIndex = session.stageIndex * 2 + session.questionIndex;
+            session.resultsLog.push({
+                globalIndex,
+                stageId: stage.id,
+                topicCategory: stage.topicCategory,
+                questionTopic: q.topic,
+                isCorrect
+            });
+
+            // อัปเดตความแม่นยำบน HUD
+            const currentAcc = Math.round((session.totalCorrect / session.totalAnswered) * 100);
+            document.getElementById('hud-accuracy').textContent = `${currentAcc}%`;
+
+            // ไฮไลต์ปุ่มคำตอบ
+            const optionBtns = document.querySelectorAll('#options-container .option-btn');
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.correctIndex) {
+                    btn.classList.add('correct-ans');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.add('wrong-ans');
+                }
+            });
+
+            // เอฟเฟกต์ Monster & เสียง
+            const monsterAvatar = document.getElementById('monster-avatar');
+            const feedbackDrawer = document.getElementById('feedback-drawer');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackExp = document.getElementById('feedback-exp');
+
+            if (isCorrect) {
+                sound.playCorrect();
+                monsterAvatar.classList.add('hit');
+                const newHp = session.questionIndex === 0 ? 50 : 0;
+                document.getElementById('monster-hp-text').textContent = `HP ${newHp}%`;
+                document.getElementById('monster-hp-fill').style.width = `${newHp}%`;
+
+                feedbackDrawer.classList.add('visible', 'success');
+                feedbackTitle.textContent = `⚔️ โจมตีเข้าจุดตาย! คำตอบถูกต้อง (+กำไร)`;
+                feedbackExp.textContent = `วิธีคิด: ${q.explanation}`;
+            } else {
+                sound.playWrong();
+                monsterAvatar.classList.add('attack');
+                feedbackDrawer.classList.add('visible', 'error');
+                feedbackTitle.textContent = selectedIndex === -1
+                    ? `⏰ หมดเวลา! เจ้าหนี้ฉวยโอกาสคิดเบี้ยปรับ!`
+                    : `💥 พลาดท่า! คำนวณผิดเจ้าหนี้ได้ใจ!`;
+                feedbackExp.textContent = `เฉลยที่ถูกต้อง: ${q.explanation}`;
+            }
+
+            // ปลดล็อกด่านถัดไปเมื่อจบด่าน
+            if (session.questionIndex === stage.questions.length - 1) {
+                if (!savedProgress.completedStages.includes(stage.id)) {
+                    savedProgress.completedStages.push(stage.id);
+                }
+                if (stage.id < GAME_STAGES.length && savedProgress.unlockedStage <= stage.id) {
+                    savedProgress.unlockedStage = stage.id + 1;
+                }
+                saveProgress();
+            }
+        }
+
+        function advanceToNext() {
+            sound.playClick();
+            const stage = GAME_STAGES[session.stageIndex];
+
+            if (session.questionIndex + 1 < stage.questions.length) {
+                session.questionIndex++;
+                loadCurrentQuestion();
+            } else if (session.stageIndex + 1 < GAME_STAGES.length) {
+                session.stageIndex++;
+                session.questionIndex = 0;
+                loadCurrentQuestion();
+            } else {
+                finishCampaignAndShowAnalytics();
+            }
+        }
+
+        /* =====================================================================
+           [PART F: EDUCATIONAL ASSESSMENT & PERSONALIZED ANALYTICS DASHBOARD]
+           ===================================================================== */
+        function finishCampaignAndShowAnalytics() {
+            clearInterval(session.timerId);
+            showScreen('result');
+
+            const totalQ = session.totalAnswered || 1;
+            const accuracy = Math.round((session.totalCorrect / totalQ) * 100);
+            const isWin = accuracy >= 90;
+
+            if (accuracy > savedProgress.bestAccuracy) {
+                savedProgress.bestAccuracy = accuracy;
+                saveProgress();
+            }
+
+            const ring = document.getElementById('result-ring');
+            ring.classList.remove('passed', 'failed');
+            ring.classList.add(isWin ? 'passed' : 'failed');
+
+            document.getElementById('result-accuracy-val').textContent = `${accuracy}%`;
+            document.getElementById('stat-correct-total').textContent = `${session.totalCorrect} / ${totalQ} ข้อ`;
+
+            if (isWin) {
+                sound.playVictory();
+                document.getElementById('result-badge').textContent = '🏆 ภารกิจสำเร็จ! โค่นล้มเจ้าหนี้เรียบร้อย';
+                document.getElementById('result-title').textContent = 'กำไรงาม! ปลดแอกหนี้สินสำเร็จ';
+                document.getElementById('result-subtitle').textContent = 'ยอดเยี่ยมมาก! คุณมีความแม่นยำในการคำนวณดอกเบี้ยและกำไรขาดทุนสูงกว่าเกณฑ์ 90%';
+                document.getElementById('result-stars').textContent = accuracy === 100 ? '⭐⭐⭐ (สมบูรณ์แบบ 100%)' : '⭐⭐⭐ (ผ่านเกณฑ์ระดับเซียน)';
+                document.getElementById('stat-boss-status').textContent = '💀 ถูกกำจัดราบคาบ';
+                document.getElementById('stat-boss-status').style.color = '#2ecc71';
+            } else {
+                sound.playWrong();
+                document.getElementById('result-badge').textContent = '⚠️ ภารกิจยังไม่ผ่านเกณฑ์ (ต้องการ 90%)';
+                document.getElementById('result-title').textContent = 'เกือบเจ๊ง! เจ้าหนี้ยังลอยนวล';
+                document.getElementById('result-subtitle').textContent = 'คุณยังขาดความแม่นยำอีกเล็กน้อย ลองทบทวนจุดที่พลาดด้านล่างแล้วกลับมาแก้มือใหม่!';
+                document.getElementById('result-stars').textContent = accuracy >= 70 ? '⭐⭐ (อีกนิดเดียวจะถึง 90%)' : '⭐ (ควรทบทวนสูตรเพิ่มเติม)';
+                document.getElementById('stat-boss-status').textContent = '👹 ยังมีชีวิตรอด';
+                document.getElementById('stat-boss-status').style.color = '#e74c3c';
+            }
+
+            // สรุปความแม่นยำแยกตามหมวดหมู่คณิตศาสตร์
+            const topicStats = {};
+            session.resultsLog.forEach(item => {
+                if (!topicStats[item.topicCategory]) {
+                    topicStats[item.topicCategory] = { correct: 0, total: 0 };
+                }
+                topicStats[item.topicCategory].total++;
+                if (item.isCorrect) topicStats[item.topicCategory].correct++;
+            });
+
+            const breakdownList = document.getElementById('topic-breakdown-list');
+            breakdownList.innerHTML = '';
+            const weakTopics = [];
+
+            Object.entries(topicStats).forEach(([cat, data]) => {
+                const pct = Math.round((data.correct / data.total) * 100);
+                if (pct < 100) weakTopics.push(cat);
+
+                const row = document.createElement('div');
+                row.className = 'topic-row';
+                row.innerHTML = `
+                    <span>${cat}</span>
+                    <strong style="color: ${pct === 100 ? '#2ecc71' : '#f5b942'};">${data.correct}/${data.total} (${pct}%)</strong>
+                `;
+                breakdownList.appendChild(row);
+            });
+
+            // สร้างข้อเสนอแนะรายบุคคล (Personalized Feedback)
+            const feedbackEl = document.getElementById('personalized-feedback-text');
+            if (weakTopics.length === 0) {
+                feedbackEl.textContent = 'คุณเข้าใจความแตกต่างระหว่างดอกเบี้ยคงต้น (I = Prt) และดอกเบี้ยทบต้น A = P(1 + r/k)^(nk) รวมถึงการวิเคราะห์กำไรสุทธิได้อย่างแม่นยำทุกขั้นตอน พร้อมต่อยอดสู่เรื่องมูลค่าเงินตามเวลา (Time Value of Money) และค่างวดในระดับสูงต่อไป!';
+            } else {
+                feedbackEl.innerHTML = `จุดที่ควรฝึกฝนเพิ่มเติมคือเรื่อง <strong>"${weakTopics.join(', ')}"</strong> แนะนำให้ใช้ปุ่ม <em>"🔍 สแกน AR แยกตัวแปร"</em> ก่อนคำนวณทุกครั้ง เพื่อแยกเงินต้น (P) อัตราดอกเบี้ยต่องวด (r/k) และจำนวนงวด (nk) ให้ชัดเจนก่อนแทนค่าในสูตรครับ`;
+            }
+        }
+
+        /* =====================================================================
+           [PART G: EVENT LISTENERS & INITIALIZATION]
+           ===================================================================== */
+        document.getElementById('btn-start-campaign').addEventListener('click', () => {
+            sound.playClick();
+            startGameSession('campaign', 0);
+        });
+
+        document.getElementById('btn-reset-progress').addEventListener('click', () => {
+            sound.playClick();
+            savedProgress = { unlockedStage: 1, completedStages: [], bestAccuracy: 0 };
+            saveProgress();
+            renderStartScreen();
+        });
+
+        document.getElementById('btn-ar-scan').addEventListener('click', () => {
+            sound.playScan();
+            document.getElementById('ar-status-tag').textContent = '📡 AR SCANNER: VARIABLES LOCKED';
+            document.querySelectorAll('#ar-chips-container .ar-chip').forEach(chip => {
+                chip.classList.remove('hidden-scan');
+            });
+        });
+
+        document.getElementById('btn-hint').addEventListener('click', () => {
+            sound.playClick();
+            document.getElementById('hint-box').classList.toggle('visible');
+        });
+
+        document.getElementById('btn-next-question').addEventListener('click', advanceToNext);
+
+        document.getElementById('btn-quit-stage').addEventListener('click', () => {
+            sound.playClick();
+            clearInterval(session.timerId);
+            renderStartScreen();
+            showScreen('start');
+        });
+
+        document.getElementById('btn-play-again').addEventListener('click', () => {
+            sound.playClick();
+            startGameSession('campaign', 0);
+        });
+
+        document.getElementById('btn-back-home').addEventListener('click', () => {
+            sound.playClick();
+            renderStartScreen();
+            showScreen('start');
+        });
+
+        // Sound Toggle
+        const btnSound = document.getElementById('btn-sound');
+        btnSound.addEventListener('click', () => {
+            sound.enabled = !sound.enabled;
+            btnSound.textContent = sound.enabled ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+            if (sound.enabled) sound.playClick();
+        });
+
+        // How to Play Modal
+        const modalHowto = document.getElementById('modal-howto');
+        document.getElementById('btn-howto').addEventListener('click', () => {
+            sound.playClick();
+            modalHowto.classList.add('open');
+        });
+        document.getElementById('btn-close-howto').addEventListener('click', () => {
+            sound.playClick();
+            modalHowto.classList.remove('open');
+        });
+        modalHowto.addEventListener('click', (e) => {
+            if (e.target === modalHowto) modalHowto.classList.remove('open');
+        });
+
+        // เริ่มต้นโหลดข้อมูลและแสดงหน้าแรก
+        loadProgress();
+        renderStartScreen();
+    </script>
+</body>
+</html>
